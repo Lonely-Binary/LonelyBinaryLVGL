@@ -15,6 +15,26 @@ static uint16_t *s_rot = nullptr;
 static uint16_t *s_front = nullptr;
 static int32_t   s_lw = 0, s_lh = 0;     // LVGL's (logical) size
 static int32_t   s_pw = 0, s_ph = 0;     // the panel's
+static uint8_t   s_scale = 1;           // setPixelScale(): panel pixels per LVGL pixel
+static uint16_t *s_big = nullptr;       // one scaled-up LVGL row, scale rows tall
+
+// setPixelScale(): blow each LVGL row up to scale x scale blocks and send it.
+// With a canvas the rows go into the framebuffer (pushed once per frame);
+// without one, each scaled row goes straight to the panel.
+static void lb_flush_scaled(lv_display_t *disp, const lv_area_t *a, const uint16_t *src) {
+  const int32_t S = s_scale, aw = lv_area_get_width(a), ah = lv_area_get_height(a);
+  const int32_t bw = aw * S;
+  uint16_t *fb = s_display->hasCanvas() ? s_display->framebuffer() : nullptr;
+  for (int32_t r = 0; r < ah; r++) {
+    const uint16_t *line = src + (size_t)r * aw;
+    uint16_t *d = fb ? fb + (size_t)(a->y1 + r) * S * s_pw + (size_t)a->x1 * S : s_big;
+    const size_t stride = fb ? (size_t)s_pw : (size_t)bw;
+    for (int32_t x = 0; x < aw; x++) for (int32_t k = 0; k < S; k++) d[x * S + k] = line[x];
+    for (int32_t k = 1; k < S; k++) memcpy(d + (size_t)k * stride, d, (size_t)bw * 2);
+    if (!fb) s_display->pushImage(a->x1 * S, (a->y1 + r) * S, bw, S, s_big);
+  }
+  if (fb && lv_display_flush_is_last(disp)) s_display->flush();
+}
 
 // 90: logical (x, y) lands at panel (ph-1-y ... ) - written as the inverse, so every panel pixel is written once, in order.
 static void lb_rotate(const uint16_t *src, uint16_t *dst) {
@@ -56,6 +76,11 @@ static void lb_rotate_area(const uint16_t *src, uint16_t *dst, const lv_area_t *
 
 static void lb_flush_cb(lv_display_t *disp, const lv_area_t *area,
                         uint8_t *px_map) {
+  if (s_display && s_scale > 1) {
+    lb_flush_scaled(disp, area, (const uint16_t *)px_map);
+    lv_display_flush_ready(disp);
+    return;
+  }
   if (s_display && s_rotation && !s_display->framebuffer2()) {
     // One scanned buffer (4.3-inch directScan panel): turn what changed straight into it, then write the cache back once per frame.
     lb_rotate_area((const uint16_t *)px_map, s_display->framebuffer(), area);
@@ -100,6 +125,7 @@ static void lb_touch_cb(lv_indev_t *, lv_indev_data_t *data) {
     // The panel's point, turned into LVGL's: 90 shows the frame turned clockwise, 270 anticlockwise.
     if (s_rotation == 90) { const int16_t px = x; x = y; y = (int16_t)(s_pw - 1 - px); }
     else if (s_rotation == 270) { const int16_t px = x; x = (int16_t)(s_ph - 1 - y); y = px; }
+    if (s_scale > 1) { x /= s_scale; y /= s_scale; }
     data->point.x = x;
     data->point.y = y;
     data->state = LV_INDEV_STATE_PRESSED;
@@ -139,13 +165,31 @@ bool LB_LVGL_Class::begin(LB_Display &display, uint16_t partialLines, uint16_t r
   } else if (rotation) {
     Serial.println(F("[LB_LVGL] rotation needs an RGB panel with a framebuffer: showing the screen upright."));
   }
+  s_scale = 1;
+  if (_scale > 1 && !s_rotation) {
+    s_scale = _scale;
+    w /= s_scale; h /= s_scale;
+    s_big = (uint16_t *)heap_caps_malloc((size_t)s_pw * s_scale * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (!s_big) { Serial.println(F("[LB_LVGL] no room for pixel scaling: drawing at full size.")); s_scale = 1; w = s_pw; h = s_ph; }
+  } else if (_scale > 1) {
+    Serial.println(F("[LB_LVGL] pixel scale and rotation do not combine: drawing at full size."));
+  }
   s_lw = w; s_lh = h;
 
   _disp = lv_display_create(w, h);
   if (!_disp) return false;
   lv_display_set_flush_cb(_disp, lb_flush_cb);
 
-  if (s_rotation) {
+  if (s_scale > 1) {
+    // LVGL draws small and the flush callback scales up. A whole small frame
+    // is cheap, so LVGL gets one buffer with all of its rows.
+    _direct = false;
+    const size_t bytes = (size_t)w * h * 2;
+    _buf = heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (!_buf) _buf = heap_caps_malloc(bytes, MALLOC_CAP_8BIT);
+    if (!_buf) return false;
+    lv_display_set_buffers(_disp, _buf, nullptr, bytes, LV_DISPLAY_RENDER_MODE_PARTIAL);
+  } else if (s_rotation) {
     _direct = true;
     lv_display_set_buffers(_disp, s_rot, nullptr, (uint32_t)w * h * 2, LV_DISPLAY_RENDER_MODE_DIRECT);
   } else if (fb && fb2) {

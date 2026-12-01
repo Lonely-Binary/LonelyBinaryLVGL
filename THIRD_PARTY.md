@@ -11,6 +11,19 @@ in `src/lvgl/VENDORED_VERSION` and re-vendoring is done with
 MIT imposes no obligation beyond retaining that notice, so LVGL can be shipped
 inside a closed product without further conditions.
 
+## Pixel font — `src/LB_FontPixel12.c` (`lb_font_pixel_12`)
+
+A 12 px bold pixel font with Latin, all 6763 GB2312 Hanzi and common symbols
+(8193 glyphs, about 130 KB of bitmaps, linked only if a sketch uses it).
+Converted bit for bit with [`tools/bdf2lvgl.py`](tools/bdf2lvgl.py) from
+**Fusion Bold Pixel Font** 12 px proportional zh_Hans v2026.11.10,
+Copyright (c) 2026 TakWolf, <https://github.com/pixel-font-studio/fusion-bold-pixel-font>.
+
+Licensed under the SIL Open Font License 1.1; the full text ships at
+[`src/fonts_licences/OFL-FusionBoldPixel.txt`](src/fonts_licences/OFL-FusionBoldPixel.txt).
+OFL allows embedding in a closed product, commercial or not; keep that licence
+file with what you ship and do not sell the font on its own.
+
 ## Why vendored rather than depended on
 
 LVGL normally makes you copy `lv_conf_template.h` into your libraries folder,
