@@ -82,6 +82,14 @@ class LB_LVGL_Class {
   void setPixelScale(uint8_t scale) { _scale = scale ? scale : 1; }
   uint8_t pixelScale() const { return _scale; }
 
+  // Called with every rectangle LVGL has drawn, in LVGL's own coordinates and
+  // pixels (RGB565; `px` is the rectangle's top-left pixel and rows are
+  // `stride` pixels apart), before it goes to the panel. For screenshots, a
+  // remote view or tests: keep a copy, do not draw from here.
+  typedef void (*FlushHook)(int32_t x, int32_t y, int32_t w, int32_t h,
+                            const uint16_t *px, int32_t stride);
+  void setFlushHook(FlushHook hook);
+
   /** The rotation in use: 0, 90 or 270. */
   uint16_t rotation() const;
   /** The panel buffer on show, when rotating (LVGL then draws into a frame of its own, so which of the panel's two buffers is
