@@ -24,6 +24,19 @@ Licensed under the SIL Open Font License 1.1; the full text ships at
 OFL allows embedding in a closed product, commercial or not; keep that licence
 file with what you ship and do not sell the font on its own.
 
+## Sans fonts — `src/LB_FontSansBold16.c`, `src/LB_FontSans14.c`, `src/LB_FontSans12.c`
+
+Anti-aliased (4 bpp) sans fonts with Chinese: `lb_font_sans_bold_16` and
+`lb_font_sans_14` cover Latin-1, all of GB2312 and common symbols (about 8000
+glyphs, 940 KB and 690 KB of bitmaps); `lb_font_sans_12` is Latin only. Each is
+linked only if a sketch uses it. Rendered with
+[`tools/ttf2lvgl.swift`](tools/ttf2lvgl.swift) from **Noto Sans SC** (Noto Sans
+CJK, derived from Source Han Sans), Copyright 2014-2021 Adobe,
+<https://github.com/notofonts/noto-cjk>.
+
+Licensed under the SIL Open Font License 1.1; the full text ships at
+[`src/fonts_licences/OFL-NotoSansCJK.txt`](src/fonts_licences/OFL-NotoSansCJK.txt).
+
 ## Why vendored rather than depended on
 
 LVGL normally makes you copy `lv_conf_template.h` into your libraries folder,
