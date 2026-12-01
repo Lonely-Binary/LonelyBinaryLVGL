@@ -52,6 +52,12 @@
 #include "lvgl/lvgl.h"
 #include "LB_Styles.h"
 
+// A 12 px bold pixel font with Chinese (all of GB2312), Latin and common
+// symbols, 1 bpp: crisp on any panel, and a natural fit for setPixelScale().
+// Only linked in when a sketch uses it. See THIRD_PARTY.md for its licence.
+//     lv_obj_set_style_text_font(label, &lb_font_pixel_12, 0);
+LV_FONT_DECLARE(lb_font_pixel_12);
+
 class LB_LVGL_Class {
  public:
   // Bring up LVGL against an already-begun LB_Display.
@@ -67,6 +73,15 @@ class LB_LVGL_Class {
   // straight into the buffer it scans out. Touch points are turned back. lv_display_get_horizontal_resolution() is
   // then the panel's height. Boards that cannot do it ignore `rotation` and say so on Serial.
   bool begin(LB_Display &display, uint16_t partialLines, uint16_t rotation);
+  // Big pixels: LVGL draws a frame `scale` times smaller than the panel and
+  // every LVGL pixel is shown as a scale x scale block. For a retro or
+  // pixel-art look (and a quarter of the drawing work at 2). Before begin();
+  // 1 = off. Not combined with rotation. lv_display_get_horizontal_resolution()
+  // is then the panel width / scale, and touch points are scaled down to match.
+  //     LB_LVGL.setPixelScale(2);   // 240x240 panel -> 120x120 LVGL screen
+  void setPixelScale(uint8_t scale) { _scale = scale ? scale : 1; }
+  uint8_t pixelScale() const { return _scale; }
+
   /** The rotation in use: 0, 90 or 270. */
   uint16_t rotation() const;
   /** The panel buffer on show, when rotating (LVGL then draws into a frame of its own, so which of the panel's two buffers is
@@ -89,6 +104,7 @@ class LB_LVGL_Class {
   lv_indev_t   *_indev = nullptr;
   void         *_buf  = nullptr;
   bool          _direct = false;
+  uint8_t       _scale = 1;
 };
 
 extern LB_LVGL_Class LB_LVGL;
