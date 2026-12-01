@@ -15,6 +15,7 @@ static uint16_t *s_rot = nullptr;
 static uint16_t *s_front = nullptr;
 static int32_t   s_lw = 0, s_lh = 0;     // LVGL's (logical) size
 static int32_t   s_pw = 0, s_ph = 0;     // the panel's
+static LB_LVGL_Class::FlushHook s_hook = nullptr;
 static uint8_t   s_scale = 1;           // setPixelScale(): panel pixels per LVGL pixel
 static uint16_t *s_big = nullptr;       // one scaled-up LVGL row, scale rows tall
 
@@ -76,6 +77,14 @@ static void lb_rotate_area(const uint16_t *src, uint16_t *dst, const lv_area_t *
 
 static void lb_flush_cb(lv_display_t *disp, const lv_area_t *area,
                         uint8_t *px_map) {
+  if (s_hook) {
+    // Partial buffers hold just the rectangle; direct ones hold the whole frame.
+    const bool whole = lv_display_get_render_mode(disp) == LV_DISPLAY_RENDER_MODE_DIRECT;
+    const uint16_t *p = (const uint16_t *)px_map;
+    if (whole) p += (size_t)area->y1 * s_lw + area->x1;
+    s_hook(area->x1, area->y1, lv_area_get_width(area), lv_area_get_height(area), p,
+           whole ? s_lw : lv_area_get_width(area));
+  }
   if (s_display && s_scale > 1) {
     lb_flush_scaled(disp, area, (const uint16_t *)px_map);
     lv_display_flush_ready(disp);
@@ -239,6 +248,8 @@ bool LB_LVGL_Class::begin(LB_Display &display, uint16_t partialLines, uint16_t r
   lv_obj_set_style_text_color(lv_layer_top(), LB_Style::text, 0);
   return true;
 }
+
+void LB_LVGL_Class::setFlushHook(FlushHook hook) { s_hook = hook; }
 
 void LB_LVGL_Class::loop() {
   lv_timer_handler();
