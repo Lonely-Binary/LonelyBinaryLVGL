@@ -58,6 +58,13 @@
 //     lv_obj_set_style_text_font(label, &lb_font_pixel_12, 0);
 LV_FONT_DECLARE(lb_font_pixel_12);
 
+// Anti-aliased sans fonts with Chinese (Noto Sans SC, all of GB2312), for
+// colour panels. lb_font_sans_12 is Latin only (numbers, times). Each one is
+// only linked in when a sketch uses it. See THIRD_PARTY.md for the licence.
+LV_FONT_DECLARE(lb_font_sans_bold_16);
+LV_FONT_DECLARE(lb_font_sans_14);
+LV_FONT_DECLARE(lb_font_sans_12);
+
 class LB_LVGL_Class {
  public:
   // Bring up LVGL against an already-begun LB_Display.
