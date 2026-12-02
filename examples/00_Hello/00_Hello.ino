@@ -23,6 +23,67 @@
 #include <LonelyBinaryDisplay.h>
 #include <LonelyBinaryLVGL.h>
 
+// ---- GPIO wiring. Every pin this sketch uses is here - change the numbers to match
+// ---- your board; nothing below refers to a GPIO by number. -1 = not connected.
+#if CONFIG_IDF_TARGET_ESP32S3   // ESP32-S3 (Lonely Binary kit)
+  #define PIN_CS    10
+  #define PIN_RST   42
+  #define PIN_DC     2
+  #define PIN_MOSI  11
+  #define PIN_SCLK  12
+  #define PIN_MISO  -1   // not used by the display
+  #define PIN_BL    41   // backlight (PWM)
+#else                           // classic ESP32
+  #define PIN_CS    15
+  #define PIN_RST    4
+  #define PIN_DC     2
+  #define PIN_MOSI  23
+  #define PIN_SCLK  18
+  #define PIN_MISO  -1   // not used by the display
+  #define PIN_BL    32   // backlight (PWM)
+#endif
+
+// only for LB_SQUARE_392_CTP (8-bit parallel); the SPI screens use the pins above
+#if CONFIG_IDF_TARGET_ESP32S3   // ESP32-S3 (Lonely Binary kit)
+  #define PIN_PAR_D0          4   // 8-bit data bus
+  #define PIN_PAR_D1          5
+  #define PIN_PAR_D2          6
+  #define PIN_PAR_D3          7
+  #define PIN_PAR_D4         15
+  #define PIN_PAR_D5         16
+  #define PIN_PAR_D6         17
+  #define PIN_PAR_D7         18
+  #define PIN_PAR_WR          8   // write strobe
+  #define PIN_PAR_DC          9
+  #define PIN_PAR_RST        42
+  #define PIN_PAR_BL         41   // backlight (PWM)
+  #define PIN_PAR_CS         -1   // tied low on the breakout
+  #define PIN_PAR_RD         -1   // tied high on the breakout
+  #define PIN_PAR_TOUCH_SDA   1   // I2C touch
+  #define PIN_PAR_TOUCH_SCL   2
+  #define PIN_PAR_TOUCH_INT  40
+  #define PIN_PAR_TOUCH_RST  39
+#else                           // classic ESP32
+  #define PIN_PAR_D0          5   // 8-bit data bus
+  #define PIN_PAR_D1         17
+  #define PIN_PAR_D2         16
+  #define PIN_PAR_D3         15
+  #define PIN_PAR_D4         13
+  #define PIN_PAR_D5         26
+  #define PIN_PAR_D6         14
+  #define PIN_PAR_D7         27
+  #define PIN_PAR_WR          4   // write strobe
+  #define PIN_PAR_DC         23
+  #define PIN_PAR_RST        33
+  #define PIN_PAR_BL         32   // backlight (PWM)
+  #define PIN_PAR_CS         -1   // tied low on the breakout
+  #define PIN_PAR_RD         -1   // tied high on the breakout
+  #define PIN_PAR_TOUCH_SDA  21   // I2C touch
+  #define PIN_PAR_TOUCH_SCL  22
+  #define PIN_PAR_TOUCH_INT  18
+  #define PIN_PAR_TOUCH_RST  19
+#endif
+
 LB_Display display(LB_TFT_24);
 
 static lv_obj_t *arc;
@@ -31,6 +92,21 @@ static lv_obj_t *reading;
 void setup() {
   Serial.begin(115200);
   delay(300);
+
+  LB_Wiring pins = LB_WIRING;   // keeps the SPI bus that fits this chip
+  pins.cs = PIN_CS;  pins.rst = PIN_RST;  pins.dc = PIN_DC;
+  pins.mosi = PIN_MOSI;  pins.sclk = PIN_SCLK;  pins.miso = PIN_MISO;
+  pins.backlight = PIN_BL;
+  display.setWiring(pins);
+
+  LB_WiringPar8 pinsPar8 = LB_WIRING_PAR8;
+  const int8_t dataPins[8] = {PIN_PAR_D0, PIN_PAR_D1, PIN_PAR_D2, PIN_PAR_D3, PIN_PAR_D4, PIN_PAR_D5, PIN_PAR_D6, PIN_PAR_D7};
+  for (int i = 0; i < 8; i++) pinsPar8.data[i] = dataPins[i];
+  pinsPar8.wr = PIN_PAR_WR;  pinsPar8.dc = PIN_PAR_DC;  pinsPar8.rst = PIN_PAR_RST;  pinsPar8.backlight = PIN_PAR_BL;
+  pinsPar8.cs = PIN_PAR_CS;  pinsPar8.rd = PIN_PAR_RD;
+  pinsPar8.touchSda = PIN_PAR_TOUCH_SDA;  pinsPar8.touchScl = PIN_PAR_TOUCH_SCL;
+  pinsPar8.touchInt = PIN_PAR_TOUCH_INT;  pinsPar8.touchRst = PIN_PAR_TOUCH_RST;
+  display.setWiring(pinsPar8);
 
   // true asks for a framebuffer. Without the room for one (no PSRAM) it says
   // so and carries on without, and LVGL renders in bands instead - so it is
