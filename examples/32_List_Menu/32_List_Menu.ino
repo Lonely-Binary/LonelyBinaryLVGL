@@ -12,6 +12,48 @@
 #include <LonelyBinaryDisplay.h>
 #include <LonelyBinaryLVGL.h>
 
+// ---- GPIO wiring. Every pin this sketch uses is here - change the numbers to match
+// ---- your board; nothing below refers to a GPIO by number. -1 = not connected.
+#if CONFIG_IDF_TARGET_ESP32S3   // ESP32-S3 (Lonely Binary kit)
+  #define PIN_D0          4   // 8-bit data bus
+  #define PIN_D1          5
+  #define PIN_D2          6
+  #define PIN_D3          7
+  #define PIN_D4         15
+  #define PIN_D5         16
+  #define PIN_D6         17
+  #define PIN_D7         18
+  #define PIN_WR          8   // write strobe
+  #define PIN_DC          9
+  #define PIN_RST        42
+  #define PIN_BL         41   // backlight (PWM)
+  #define PIN_CS         -1   // tied low on the breakout
+  #define PIN_RD         -1   // tied high on the breakout
+  #define PIN_TOUCH_SDA   1   // I2C touch
+  #define PIN_TOUCH_SCL   2
+  #define PIN_TOUCH_INT  40
+  #define PIN_TOUCH_RST  39
+#else                           // classic ESP32
+  #define PIN_D0          5   // 8-bit data bus
+  #define PIN_D1         17
+  #define PIN_D2         16
+  #define PIN_D3         15
+  #define PIN_D4         13
+  #define PIN_D5         26
+  #define PIN_D6         14
+  #define PIN_D7         27
+  #define PIN_WR          4   // write strobe
+  #define PIN_DC         23
+  #define PIN_RST        33
+  #define PIN_BL         32   // backlight (PWM)
+  #define PIN_CS         -1   // tied low on the breakout
+  #define PIN_RD         -1   // tied high on the breakout
+  #define PIN_TOUCH_SDA  21   // I2C touch
+  #define PIN_TOUCH_SCL  22
+  #define PIN_TOUCH_INT  18
+  #define PIN_TOUCH_RST  19
+#endif
+
 LB_Display display(LB_SQUARE_392_CTP);
 
 static lv_obj_t *menu;
@@ -35,6 +77,15 @@ static void onNetwork(lv_event_t *e) {
 
 void setup() {
   Serial.begin(115200);
+  LB_WiringPar8 pins = LB_WIRING_PAR8;
+  const int8_t dataPins[8] = {PIN_D0, PIN_D1, PIN_D2, PIN_D3, PIN_D4, PIN_D5, PIN_D6, PIN_D7};
+  for (int i = 0; i < 8; i++) pins.data[i] = dataPins[i];
+  pins.wr = PIN_WR;  pins.dc = PIN_DC;  pins.rst = PIN_RST;  pins.backlight = PIN_BL;
+  pins.cs = PIN_CS;  pins.rd = PIN_RD;
+  pins.touchSda = PIN_TOUCH_SDA;  pins.touchScl = PIN_TOUCH_SCL;
+  pins.touchInt = PIN_TOUCH_INT;  pins.touchRst = PIN_TOUCH_RST;
+  display.setWiring(pins);
+
   display.begin(true);
   LB_LVGL.begin(display);
   if (!LB_LVGL.touch()) Serial.println("This example needs a touch panel, e.g. LB_SQUARE_392_CTP.");
