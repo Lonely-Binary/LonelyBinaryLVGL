@@ -59,6 +59,12 @@ for drop in thorvg gltf vg_lite_driver freetype lodepng tiny_ttf \
     find "$DEST/src/libs/$drop" \( -name "*.c" -o -name "*.cpp" \) -delete
 done
 
+# ARM Helium assembly. Never used on an ESP32, but Arduino assembles every .S it
+# finds, and this one includes lv_conf_internal.h (hence sdkconfig.h) ahead of
+# its ARM-only guard. Since ESP32 core 4.0.0 sdkconfig.h pulls in C headers, so
+# the assembler is handed typedefs and the whole build stops.
+find "$DEST/src/draw/sw/blend/helium" -name "*.S" -delete
+
 # Fonts are kept in full, CJK included: this library serves every customer who
 # bought a screen, not just the English-language ones, and a disabled font
 # compiles to nothing. Only the odd-numbered large Montserrat steps go — nobody
