@@ -34,7 +34,8 @@
 
   LVGL is vendored under src/lvgl (version in src/lvgl/VENDORED_VERSION),
   MIT-licensed, unmodified apart from removing platform back-ends and image
-  decoders that cannot apply here. See tools/vendor_lvgl.sh.
+  decoders that cannot apply here, and the patches in tools/patches. See
+  tools/vendor_lvgl.sh.
 
   MIT License · Lonely Binary
 */
