@@ -258,7 +258,8 @@ one.
 
 LVGL lives under [`src/lvgl`](src/lvgl) — MIT licensed, unmodified apart from
 deleting sources that cannot apply here (SDL/X11/Wayland/Windows back-ends,
-desktop image decoders). Headers are kept, because `lvgl.h` includes them
+desktop image decoders) and the patches in [`tools/patches`](tools/patches)
+(line-break rules for CJK punctuation). Headers are kept, because `lvgl.h` includes them
 unconditionally and they self-guard on `LV_USE_*`.
 
 The pinned release is in [`src/lvgl/VENDORED_VERSION`](src/lvgl/VENDORED_VERSION).
@@ -269,8 +270,9 @@ The pinned release is in [`src/lvgl/VENDORED_VERSION`](src/lvgl/VENDORED_VERSION
 ./tools/vendor_lvgl.sh v9.5.0
 ```
 
-CI re-runs that and fails if the tree differs, so a local patch cannot survive
-unnoticed.
+CI re-runs that and fails if the tree differs, so a hand-edit cannot survive
+unnoticed. A change LVGL really needs goes in `tools/patches`, which the script
+applies.
 
 Our config is [`src/lv_conf.h`](src/lv_conf.h), and it deliberately only
 *overrides* what we care about — everything else falls through to LVGL's own

@@ -11,10 +11,9 @@
     - a screen timeout: dims after a while, any touch wakes it
     - a QR code and live system information (17_QRCode)
 
-  FLASH: LVGL plus Wi-Fi fills 97% of the default 1.3 MB app partition on a
-  classic ESP32 - it builds, but the first thing you add (MQTT, a web server)
-  will not. Choose Tools > Partition Scheme > "Huge APP (3MB No OTA/1MB
-  SPIFFS)" before you start extending it.
+  FLASH: choose Tools > Partition Scheme > "Huge APP (3MB No OTA/1MB SPIFFS)"
+  first. LVGL plus Wi-Fi does not fit in the default 1.3 MB app partition:
+  with ESP32 core 4.0.0 the IDE says "Sketch too big".
 
   TOUCH: required. Use a touch panel such as LB_SQUARE_392_CTP.
 */

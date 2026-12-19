@@ -11,6 +11,8 @@
 #
 # Re-run this to move to a new LVGL release. It is destructive and idempotent:
 # src/lvgl/ is deleted and rebuilt, so never hand-edit anything inside it.
+# A change we do need in LVGL goes in tools/patches/*.patch, written against the
+# root of the lvgl repository; every patch there is applied below.
 # Our own lv_conf.h lives at src/lv_conf.h and is not touched.
 #
 #     ./tools/vendor_lvgl.sh            # use LVGL_VERSION below
@@ -26,6 +28,16 @@ trap 'rm -rf "$TMP"' EXIT
 
 echo "==> cloning lvgl $LVGL_VERSION"
 git clone -q --depth 1 --branch "$LVGL_VERSION" https://github.com/lvgl/lvgl.git "$TMP/lvgl"
+
+# Our own changes to LVGL. Applied to the clone, before src/lvgl/ is touched, so
+# a patch that no longer fits a new release stops here and leaves the current
+# copy intact. `git apply` takes all of them or none, and allows no fuzz.
+echo "==> applying tools/patches"
+if ! git -C "$TMP/lvgl" apply --whitespace=nowarn "$ROOT"/tools/patches/*.patch; then
+  echo "error: tools/patches does not apply to lvgl $LVGL_VERSION; src/lvgl is unchanged." >&2
+  echo "       Redo the patch against this release, or delete it if LVGL now has the change." >&2
+  exit 1
+fi
 
 rm -rf "$DEST"
 mkdir -p "$DEST"
@@ -50,14 +62,21 @@ find "$DEST/src/drivers" \( -name "*.c" -o -name "*.cpp" \) -delete
 
 # Optional integrations. Kept whole: qrcode (device provisioning screens),
 # fsdrv (images off LittleFS/SD), bin_decoder + rle + lz4 (LVGL's own binary
-# image formats). The rest need a desktop-class dependency or a decoder we do
+# image formats), tiny_ttf (off by default; a build turns it on with
+# -DLV_USE_TINY_TTF=1). The rest need a desktop-class dependency or a decoder we do
 # not ship, so their sources go and their headers stay.
-for drop in thorvg gltf vg_lite_driver freetype lodepng tiny_ttf \
+for drop in thorvg gltf vg_lite_driver freetype lodepng \
             FT800-FT813 svg nanovg gif tjpgd barcode ffmpeg frogfs \
             gstreamer libjpeg_turbo rlottie libpng libwebp bmp; do
   [ -d "$DEST/src/libs/$drop" ] &&
     find "$DEST/src/libs/$drop" \( -name "*.c" -o -name "*.cpp" \) -delete
 done
+
+# ARM Helium assembly. Never used on an ESP32, but Arduino assembles every .S it
+# finds, and this one includes lv_conf_internal.h (hence sdkconfig.h) ahead of
+# its ARM-only guard. Since ESP32 core 4.0.0 sdkconfig.h pulls in C headers, so
+# the assembler is handed typedefs and the whole build stops.
+find "$DEST/src/draw/sw/blend/helium" -name "*.S" -delete
 
 # Fonts are kept in full, CJK included: this library serves every customer who
 # bought a screen, not just the English-language ones, and a disabled font
